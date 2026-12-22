@@ -148,7 +148,6 @@ struct IdentityDetail: View {
 struct AccountDetail: View {
   @Environment(Store.self) var store
   @Environment(\.dismiss) var dismiss
-  @Environment(\.openURL) var openURL
   let id: String
   @State private var askDelete = false
   @State private var chooser = false
@@ -169,11 +168,11 @@ struct AccountDetail: View {
               tag(a.category)
               // the website opens from its domain chip
               if !d.isEmpty {
-                Button { if let u = URL(string: "https://" + d) { openURL(u) } } label: {
+                Button { } label: {
                   HStack(spacing: 3) { Text(d); Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold)) }
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(Color.accentColor)
                     .padding(.horizontal, 9).padding(.vertical, 4).liquidPanel(Capsule())
-                }.buttonStyle(PressStyle(scale: 0.94)).accessibilityLabel("打开网站 " + d)
+                }.buttonStyle(PressStyle(scale: 0.94)).accessibilityLabel("域名 " + d)
               }
             }.padding(.top, 10)
             HStack(spacing: 10) {

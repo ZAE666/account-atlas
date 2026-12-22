@@ -42,11 +42,8 @@ enum IconCodec {
     return UIGraphicsImageRenderer(size: i.size, format: fmt).image { _ in i.draw(at: .zero) }.cgImage
   }
 
-  static func dataURL(downloading url: URL) async -> String? {
-    guard let res = try? await URLSession.shared.data(from: url), ((res.1 as? HTTPURLResponse)?.statusCode ?? 0) == 200 else { return nil }
-    let d = res.0
-    return await Task.detached(priority: .userInitiated) { IconCodec.dataURL(from: d) }.value
-  }
+  // Offline build: remote icons are never downloaded.
+  static func dataURL(downloading url: URL) async -> String? { nil }
 
   static func dataURL(from item: PhotosPickerItem) async -> String? {
     guard let d = try? await item.loadTransferable(type: Data.self) else { return nil }
@@ -126,12 +123,8 @@ func isAdultApp(name: String, genres: [String] = [], ratings: [String?] = [], ad
 enum AppStoreSearch {
   private struct Reply: Decodable { let results: [AppStoreApp] }
   /// nil when offline or anything else goes wrong: callers just show no App Store section
-  static func search(_ q: String) async -> [AppStoreApp]? {
-    var c = URLComponents(string: "https://itunes.apple.com/search")!
-    c.queryItems = [.init(name: "term", value: q), .init(name: "country", value: "cn"), .init(name: "entity", value: "software"), .init(name: "limit", value: "10"), .init(name: "explicit", value: "No")]
-    guard let u = c.url, let res = try? await URLSession.shared.data(from: u), ((res.1 as? HTTPURLResponse)?.statusCode ?? 0) == 200 else { return nil }
-    return (try? JSONDecoder().decode(Reply.self, from: res.0))?.results.filter { !$0.adult }
-  }
+  // Offline build: no App Store lookup.
+  static func search(_ q: String) async -> [AppStoreApp]? { nil }
 }
 
 @MainActor extension View {

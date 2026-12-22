@@ -101,36 +101,13 @@ final class Sync: ObservableObject {
 
   // MARK: api
   private func api(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String, prov: String) async throws -> Any {
-    let gitee = prov == "gitee"
-    var s = (gitee ? "https://gitee.com/api/v5" : "https://api.github.com") + path
-    if gitee && method == "GET" { s += (s.contains("?") ? "&" : "?") + "access_token=" + (token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token) }
-    var r = URLRequest(url: URL(string: s)!)
-    r.httpMethod = method; r.cachePolicy = .reloadIgnoringLocalCacheData; r.timeoutInterval = 20
-    if gitee {
-      if method != "GET" {
-        var b = body ?? [:]; b["access_token"] = token
-        r.httpBody = try JSONSerialization.data(withJSONObject: b); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      }
-    } else {
-      r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-      r.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-      if let body { r.httpBody = try JSONSerialization.data(withJSONObject: body); r.setValue("application/json", forHTTPHeaderField: "Content-Type") }
-    }
-    let name = gitee ? "Gitee" : "GitHub"
-    let (data, resp): (Data, URLResponse)
-    do { (data, resp) = try await URLSession.shared.data(for: r) }
-    catch { throw SyncError.msg("连不上 \(name)" + (gitee ? "" : "，国内网络建议改用 Gitee")) }
-    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-    if code == 401 { throw SyncError.msg("令牌无效或已过期") }
-    if code == 403 || code == 404 { throw SyncError.msg(gitee ? "令牌没有 gists 权限" : "令牌没有 gist 权限") }
-    if !(200..<300).contains(code) { throw SyncError.msg("\(name) 返回 \(code)") }
-    return try JSONSerialization.jsonObject(with: data)
+    // Offline build: sync is disabled and no network request is ever made.
+    throw SyncError.msg("离线版已禁用同步，数据只保存在这台设备上")
   }
   private func readGist(_ id: String, token: String, prov: String, file: String = "atlas.enc.json") async throws -> String? {
     guard let g = try await api("/gists/" + id, token: token, prov: prov) as? [String: Any],
           let files = g["files"] as? [String: Any], let f = files[file] as? [String: Any] else { return nil }
     if let c = f["content"] as? String, (f["truncated"] as? Bool) != true { return c }
-    if let raw = f["raw_url"] as? String, let u = URL(string: raw) { return String(data: try await URLSession.shared.data(from: u).0, encoding: .utf8) }
     return nil
   }
 
@@ -172,23 +149,8 @@ final class Sync: ObservableObject {
     return s
   }
   private func dav(_ url: String, method: String = "GET", body: Data? = nil, user: String, pass: String, ifMatch: String? = nil, type: String = "application/json; charset=utf-8") async throws -> (Data, HTTPURLResponse) {
-    guard let u = URL(string: url) else { throw SyncError.msg("服务器地址格式不对") }
-    var r = URLRequest(url: u)
-    r.httpMethod = method; r.cachePolicy = .reloadIgnoringLocalCacheData; r.timeoutInterval = 20
-    r.setValue("Basic " + Data((user + ":" + pass).utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
-    r.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-    if let body { r.httpBody = body; r.setValue(type, forHTTPHeaderField: "Content-Type") }
-    // weak ETags (W/"…") never match If-Match, so only strong ones are sent back
-    if let ifMatch, !ifMatch.hasPrefix("W/") { r.setValue(ifMatch, forHTTPHeaderField: "If-Match") }
-    do {
-      let (data, resp) = try await URLSession.shared.data(for: r)
-      guard let h = resp as? HTTPURLResponse else { throw SyncError.msg("连不上 WebDAV 服务器，检查服务器地址和网络") }
-      return (data, h)
-    } catch let e as SyncError { throw e }
-    catch let e as URLError where e.code == .appTransportSecurityRequiresSecureConnection {
-      throw SyncError.msg("外网服务器请用 https://（http 只能用于局域网地址，如 192.168.x.x 或 nas.local）")
-    }
-    catch { throw SyncError.msg("连不上 WebDAV 服务器，检查服务器地址和网络") }
+    // Offline build: WebDAV sync is disabled and no network request is ever made.
+    throw SyncError.msg("离线版已禁用同步，数据只保存在这台设备上")
   }
   private static func davFail(_ code: Int, _ base: String) -> SyncError {
     switch code {

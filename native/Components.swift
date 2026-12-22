@@ -223,15 +223,8 @@ final class IconEntry { let image: UIImage; let favicon: Bool; init(_ i: UIImage
       return
     }
     if key.hasPrefix("u:") {
-      guard let u = URL(string: body) else { finish(key, nil); return }
-      URLSession.shared.dataTask(with: u) { data, resp, _ in
-        let ok = ((resp as? HTTPURLResponse)?.statusCode ?? 0) == 200
-        let img = ok ? data.flatMap { IconStore.decode(data: $0) } : nil
-        Task { @MainActor in
-          // a failed remote load may succeed later (offline now), so don't remember it as failed
-          if img == nil { self.waiting.removeValue(forKey: key)?.forEach { $0(nil) } } else { self.finish(key, IconEntry(img!, false)) }
-        }
-      }.resume()
+      // Offline build: remote artwork is never fetched.
+      finish(key, nil)
       return
     }
     if key.hasPrefix("b:") {
@@ -248,15 +241,8 @@ final class IconEntry { let image: UIImage; let favicon: Bool; init(_ i: UIImage
         Task { @MainActor in self.finish(key, IconEntry(img, true)) }
         return
       }
-      guard let u = URL(string: "https://favicon.im/\(body)?larger=true") else {
-        Task { @MainActor in self.finish(key, nil) }; return
-      }
-      URLSession.shared.dataTask(with: u) { data, resp, _ in
-        let ok = ((resp as? HTTPURLResponse)?.statusCode ?? 0) == 200
-        let img = ok ? data.flatMap { IconStore.decode(data: $0) } : nil
-        if img != nil, let data { try? data.write(to: file, options: .atomic) }
-        Task { @MainActor in self.finish(key, img.map { IconEntry($0, true) }) }
-      }.resume()
+      // Offline build: no favicon fetching; bundled/custom icons only.
+      Task { @MainActor in self.finish(key, nil) }
     }
   }
   private func finish(_ key: String, _ e: IconEntry?) {

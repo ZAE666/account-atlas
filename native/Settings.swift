@@ -179,20 +179,15 @@ struct SettingsSheet: View {
           Text((Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "").foregroundStyle(.secondary).font(.system(size: 15))
         }
       }
-      Link(destination: URL(string: "https://wwbsj.lanzoup.com/b01i61dn1a")!) {
-        HStack { MeRow("下载新版本", "arrow.down.circle.fill", "#0a84ff"); Spacer(); MeOut() }
-      }
-      Link(destination: URL(string: "https://github.com/Ckxkx/account-atlas")!) {
-        HStack { MeRow("源代码", "chevron.left.forwardslash.chevron.right", "#1d1d1f"); Spacer(); MeOut() }
-      }
-    } header: { Text("帮助与关于") } footer: { Text("新版本在蓝奏云下载，密码 0874，直接覆盖安装，数据不会丢失。") }
+      HStack { MeRow("离线版", "wifi.slash", "#0a84ff"); Spacer(); Text("不联网").foregroundStyle(.secondary).font(.system(size: 15)) }
+    } header: { Text("帮助与关于") } footer: { Text("离线版不会检查更新，也不会打开外部链接。") }
   }
 
   @ViewBuilder private var footSection: some View {
     Section {
       VStack(spacing: 4) {
         Text("账号星图").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-        Text("数据只在本机和你自己的私有 Gist / WebDAV · 密码存本机钥匙串").font(.system(size: 11)).foregroundStyle(.tertiary).multilineTextAlignment(.center)
+        Text("离线版：数据只在本机 · 密码存本机钥匙串").font(.system(size: 11)).foregroundStyle(.tertiary).multilineTextAlignment(.center)
       }.frame(maxWidth: .infinity)
     }.listRowBackground(Color.clear)
   }
@@ -559,13 +554,13 @@ struct SyncView: View {
             TextField(nut ? "账号（坚果云登录邮箱）" : "账号", text: $davUser).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
             SecureField(nut || davUrl.contains("koofr") ? "应用密码" : "密码", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
             SecureField("同步密码", text: $pass)
-            if nut { Link("怎么获取坚果云应用密码", destination: URL(string: "https://help.jianguoyun.com/?p=2064")!) }
+            if nut { Text("离线版已禁用同步") }
           } footer: { Text(footer) }
         } else {
         Section {
           SecureField(prov == "gitee" ? "Gitee 私人令牌（勾选 gists）" : "GitHub 令牌（gist 权限）", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
           SecureField("同步密码", text: $pass)
-          Link(prov == "gitee" ? "去 Gitee 创建令牌" : "去 GitHub 创建令牌", destination: URL(string: prov == "gitee" ? "https://gitee.com/profile/personal_access_tokens/new" : "https://github.com/settings/tokens/new?scopes=gist&description=账号星图")!)
+          Text("离线版已禁用同步")
         } footer: { Text("数据先用同步密码加密，再存进你自己的私有 Gist，别人看不到内容。每台设备填同一个令牌和同步密码即可。同步密码忘了就解不开。") }
         }
         if !error.isEmpty { Section { Text(error).foregroundStyle(.red) } }

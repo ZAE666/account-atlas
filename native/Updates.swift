@@ -78,7 +78,7 @@ enum UpdateScreen: Equatable {
 @MainActor @Observable final class Updater {
   static let shared = Updater()
   private let d = UserDefaults.standard
-  private(set) var auto: Bool = UserDefaults.standard.object(forKey: "atlas.updateCheck") as? Bool ?? true
+  private(set) var auto: Bool = false // Offline build: automatic update checks are disabled.
   var pending: UpdateInfo? = nil
   private(set) var checking = false
   /// what the 软件更新 page shows
@@ -123,9 +123,8 @@ enum UpdateScreen: Equatable {
   func later() { pending = nil }
   /// 去下载: copies the 蓝奏云 password and opens the download page
   func download(_ p: UpdateInfo) {
-    if !p.password.isEmpty { UIPasteboard.general.string = p.password }
     if pending?.version == p.version { pending = nil }
-    if let u = URL(string: p.url) { UIApplication.shared.open(u) }
+    // Offline build: never opens an external download page.
   }
 
   var title: String { "发现新版本 \(pending?.version ?? "")" }
@@ -137,20 +136,8 @@ enum UpdateScreen: Equatable {
     return s
   }
 
-  nonisolated static func fetch() async -> UpdateInfo? {
-    let cfg = URLSessionConfiguration.ephemeral
-    cfg.timeoutIntervalForRequest = 5
-    cfg.timeoutIntervalForResource = 6
-    cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
-    cfg.httpShouldSetCookies = false
-    cfg.urlCache = nil
-    let session = URLSession(configuration: cfg)
-    defer { session.finishTasksAndInvalidate() }
-    var req = URLRequest(url: URL(string: "https://huichen.dev/account-atlas/version.json")!)
-    req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-    guard let r = try? await session.data(for: req), (r.1 as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-    return UpdateInfo.parse(r.0)
-  }
+  // Offline build: update checks are disabled and no network request is ever made.
+  nonisolated static func fetch() async -> UpdateInfo? { nil }
 }
 
 extension View {
