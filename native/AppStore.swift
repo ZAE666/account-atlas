@@ -1,3 +1,4 @@
+// Offline build: all network features removed; data stays on this device.
 import SwiftUI
 import UIKit
 import PhotosUI
