@@ -1,1 +1,45 @@
-
+name: Offline IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Use Xcode 26.3
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer && xcodebuild -version
+      - name: Build unsigned IPA
+        env:
+          VERSION: '3.0.2'
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          APP=build/Payload/Atlas.app
+          mkdir -p "$APP/www" build
+          xcrun -sdk iphoneos swiftc -parse-as-library -O -swift-version 5 -target arm64-apple-ios17.0 -sdk "$SDK" native/*.swift -o "$APP/Atlas" 2>&1 | tee build/swiftc.log
+          test -f "$APP/Atlas"
+          rmdir "$APP/www"; cp -R icons "$APP/icons"; cp -R backgrounds "$APP/backgrounds"; rm -f "$APP/backgrounds/README.md"; cp -R avatars "$APP/avatars"; rm -f "$APP/avatars/README.md"; cp -R native/lproj/*.lproj "$APP/"; for f in "$APP"/*.lproj/InfoPlist.strings; do plutil -convert binary1 "$f"; done
+          BUILD=$(( $(git rev-list --count HEAD) + 1000 ))
+          sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" native/Info.plist > "$APP/Info.plist"
+          xcrun actool ios/Assets.xcassets --compile "$APP" --platform iphoneos --minimum-deployment-target 17.0 --app-icon AppIcon --alternate-app-icon AppIconStar --alternate-app-icon AppIconClassic --output-partial-info-plist build/partial.plist --target-device iphone
+          /usr/libexec/PlistBuddy -c "Merge build/partial.plist" "$APP/Info.plist"
+          for k in DTPlatformName:iphoneos DTSDKName:iphoneos$(xcrun --sdk iphoneos --show-sdk-version); do /usr/libexec/PlistBuddy -c "Add :${k%%:*} string ${k#*:}" "$APP/Info.plist"; done
+          plutil -convert binary1 "$APP/Info.plist"
+          echo -n 'APPL????' > "$APP/PkgInfo"
+          cd build && zip -qX -D ../Atlas.ipa "Payload/Atlas.app/Info.plist" && zip -qrXy ../Atlas.ipa Payload -x "Payload/Atlas.app/Info.plist" && cd ..
+          test "$(unzip -Z1 Atlas.ipa | head -1)" = "Payload/Atlas.app/Info.plist"
+          ls -la Atlas.ipa
+      - name: Publish IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v3.0.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v3.0.2 Atlas.ipa --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v3.0.2 Atlas.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Atlas offline 3.0.2" --notes "Offline build from source: all network features removed. Unsigned IPA; sign with your own Apple ID."
+          fi
