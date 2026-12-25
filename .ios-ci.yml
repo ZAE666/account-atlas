@@ -10,8 +10,6 @@ toolchain:
   simulator: iPhone 17 Pro
   ios: '26.4'
 build_test:
-  push_default_branch_suite: fast
   commit_recorded_snapshots: false
 testflight:
   entitlement_mode: none
-  acceptance_issue: false
