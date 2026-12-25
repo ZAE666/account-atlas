@@ -1,0 +1,17 @@
+workdir: .
+project: Atlas.xcodeproj
+scheme: Atlas
+bundle_id: dev.huichen.atlas
+display_name: Atlas
+sync_command: 'true'
+generate_command: xcodegen generate
+toolchain:
+  xcode: '26.6'
+  simulator: iPhone 17 Pro
+  ios: '26.4'
+build_test:
+  push_default_branch_suite: fast
+  commit_recorded_snapshots: false
+testflight:
+  entitlement_mode: none
+  acceptance_issue: false
