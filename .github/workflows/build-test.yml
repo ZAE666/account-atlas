@@ -16,10 +16,6 @@ on:
         description: 重新录制快照参考图（有意改了界面时勾选）
         type: boolean
         default: false
-      capture_ui_tree:
-        description: 抓取模拟器无障碍 UI 树（写新 UI 测试前按需勾选）
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -34,4 +30,3 @@ jobs:
     with:
       suite: ${{ inputs.suite || '' }}
       record_snapshots: ${{ inputs.record_snapshots || false }}
-      capture_ui_tree: ${{ inputs.capture_ui_tree || false }}
